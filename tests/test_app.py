@@ -82,10 +82,14 @@ def login(at):
     return at
 
 
+def banner(at):
+    return any(BANNER in m.value for m in at.markdown)
+
+
 def goto(at, page):
     at.sidebar.radio(key="page").set_value(page).run()
     assert not at.exception, at.exception
-    assert any(w.value == BANNER for w in at.warning)
+    assert banner(at)
     return at
 
 
@@ -103,7 +107,7 @@ def run_meetings(at, rounds=1):
 def test_gate_blocks_until_the_right_password(app):
     app.run()
     assert len(app.text_input) == 1 and not app.sidebar.radio and not app.dataframe
-    assert not any(w.value == BANNER for w in app.warning)
+    assert not banner(app)
     app.text_input[0].input("wrong").run()
     assert "Wrong password." in [e.value for e in app.error]
     assert not app.sidebar.radio and not app.button
@@ -140,9 +144,9 @@ def test_pages_render_with_the_free_model(app):
     text = " ".join(m.value for m in app.markdown)
     assert "**SIMULATED** comment by" in text and "badge[topic: " in text
     assert any("Demo mode picked the topics" in c.value for c in app.caption)
-    heads = [s.value for s in app.header]  # the planner's answer first, the check against real comments last
-    assert heads == ["Who to reach in person", "Topics raised", "Topics by neighborhood", "Topics by group",
-                     "Sample comments (SIMULATED)", "Check against the real I-81 comments"]
+    tabs = [t.label for t in app.tabs]  # the planner's answer first, the check against real comments last
+    assert tabs[:4] == ["Who to reach in person", "Topics", "Simulated comments", "Check against real comments"]
+    assert [s.value for s in app.header] == ["Topics raised", "Topics by neighborhood", "Topics by group"]
     assert app.get("download_button")  # the outreach brief
     brief = core.outreach_brief(scenario).splitlines()
     assert brief[0].startswith("# Outreach brief") and brief[2] == f"**{core.BRIEF_NOTE}**"

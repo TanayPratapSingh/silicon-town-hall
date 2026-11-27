@@ -21,16 +21,11 @@ from townhall.report import score
 
 BANNER = "Simulated residents. Not public comment."
 PAGES = ["Community", "Policy", "Run meetings", "Report", "Saved scenarios"]
-ICONS = {"Community": ":material/groups:", "Policy": ":material/description:", "Run meetings": ":material/forum:",
-         "Report": ":material/insights:", "Saved scenarios": ":material/folder_open:"}
-TITLES = {"Community": "Choose a community", "Policy": "Choose the policy", "Run meetings": "Run the meetings",
-          "Report": "Feedback report", "Saved scenarios": "Saved scenarios"}
 BLURBS = {"Community": "Draw residents from real Census records. Each one gets a simulated profile.",
-          "Policy": "Pick the plan residents read. Search it the way they will, page by page.",
-          "Run meetings": "Residents meet by neighborhood, read the plan, argue and write comments. All simulated.",
-          "Report": "Who to reach in person, what residents raised and where, and a brief to take into outreach "
-                    "planning.",
-          "Saved scenarios": "Replay a meeting, look at what residents remember, compare runs and delete them."}
+          "Policy": "The plan residents read. Search it the way they will, page by page.",
+          "Run meetings": "Residents meet, read the plan, argue and write comments. All simulated.",
+          "Report": "Who to reach in person, what residents raised and where.",
+          "Saved scenarios": "Replay a meeting, see what residents remember, compare runs, delete them."}
 DIMS = {"neighborhood": "Neighborhood", "age_band": "Age", "race_ethnicity": "Race and ethnicity",
         "tenure": "Own or rent", "income_band": "Income", "disability": "Disability", "commute": "Commute"}
 STANCE = {"support": ("blue", ":material/thumb_up:"), "oppose": ("red", ":material/thumb_down:"),
@@ -38,18 +33,57 @@ STANCE = {"support": ("blue", ":material/thumb_up:"), "oppose": ("red", ":materi
 PRESET_CHOICE, UPLOAD_CHOICE = "I-81 impact statement (preset, already indexed)", "Upload a PDF"
 SEARCHES = ["noise during construction", "displacement and relocation", "air quality", "the community grid"]
 CSS = """<style>
-.sth-hero {margin: 0 0 1.6rem;}
-.sth-step {font-style: italic; font-size: 1.02rem; color: #4a5562;}
-.sth-title {font-weight: 500; font-size: clamp(2.3rem, 3.8vw, 3.1rem); line-height: 1.04; letter-spacing: -.005em;
-  margin: .1rem 0 .5rem;}
-.sth-sub {color: #4a5562; font-size: 1.14rem; max-width: 38em; line-height: 1.55;}
-.sth-brand {font-weight: 600; font-size: 1.55rem; line-height: 1.1;}
-.sth-tag {font-style: italic; font-size: .95rem; color: #4a5562; margin: .15rem 0 .7rem;}
+/* the amber belongs to the simulated label alone; 8.6:1 */
+.sth-sim {background: #fcf0d4; color: #5a3f00; border-left: 3px solid #c8901f; border-radius: .3rem;
+  padding: .35rem .85rem; font-size: .98rem; margin-bottom: .5rem;}
+.st-key-head {border-bottom: 1px solid #d5dbe2; padding-bottom: 1.1rem; margin-bottom: .5rem;}
+.sth-title {font-weight: 500; font-size: 2.1rem; line-height: 1.1; margin: 0 0 .3rem;}
+.sth-sub {color: #4a5562; font-size: 1.06rem; max-width: 40em; line-height: 1.5;}
+.sth-gate {font-weight: 500; font-size: 2.6rem; line-height: 1.05; margin: 0 0 .5rem;}
+.sth-brand {font-weight: 600; font-size: 1.45rem; line-height: 1.1;}
+.sth-tag {font-style: italic; font-size: .95rem; color: #4a5562; margin: .2rem 0 1rem;}
+/* the rail: one row per step, a ring with the step number, the step's state under its name (a check once done).
+   Each row is the radio option and its caption; the label's ::after stretches its click target over the caption. */
+.st-key-page [role="radiogroup"] {gap: .15rem; width: 100%;}
+.st-key-page [role="radiogroup"] > div {position: relative; width: 100%; box-sizing: border-box; padding: .45rem .6rem .5rem; border-radius: .3rem;}
+.st-key-page [role="radiogroup"] > div:hover {background: #e7ebef;}
+.st-key-page [role="radiogroup"] > div[data-selected="true"] {background: #fff; box-shadow: inset 3px 0 0 #1c5cab;}
+.st-key-page [role="radiogroup"] > div:has(input:focus-visible) {outline: 2px solid #1c5cab; outline-offset: 1px;}
+.st-key-page [data-testid="stRadioOption"] {margin: 0;}
+.st-key-page [data-testid="stRadioOption"]::after {content: ""; position: absolute; inset: 0;}
+.st-key-page [data-testid="stRadioOption"] > div > div:first-child {display: none;}
+.st-key-page [data-testid="stRadioOption"] strong {display: inline-grid; place-items: center; width: 1.5rem;
+  height: 1.5rem; margin-right: .55rem; border: 1px solid #7d8a99; border-radius: 50%; font-size: .85rem;
+  font-weight: 600; vertical-align: 1px;}
+.st-key-page [role="radiogroup"] > div:has([aria-label="check icon"]) strong {border-color: #1c5cab; color: #1c5cab;}
+.st-key-page [role="radiogroup"] > div[data-selected="true"] strong {background: #1c5cab; border-color: #1c5cab;
+  color: #fff;}
+.st-key-page [data-testid="stRadioCaption"] {margin: .1rem 0 0 2.05rem;}
+.st-key-page [data-testid="stRadioCaption"] p {font-size: .9rem; line-height: 1.3;}
+.st-key-page [data-testid="stRadioCaption"] [aria-label="check icon"] {margin-left: -1.15rem; width: 1.15rem;
+  font-size: .95rem !important; color: #1c5cab;}
+.st-key-page [role="radiogroup"] > div:last-child {margin-top: 1.1rem;}
+.st-key-page [role="radiogroup"] > div:last-child::before {content: ""; position: absolute; top: -.6rem; left: .6rem;
+  right: .6rem; border-top: 1px solid #d5dbe2;}
+.st-key-page [role="radiogroup"] > div:last-child [data-testid="stRadioCaption"] {display: none;}
+/* one summary strip instead of a card per number */
+.st-key-stats {gap: 0 !important;}
+.st-key-stats [data-testid="stMetric"] {padding: 0 1.2rem; border-left: 1px solid #d5dbe2;}
+.st-key-stats [data-testid="stMetricValue"] {font-size: 2rem;}
+@media (max-width: 640px) {
+  .st-key-stats {display: grid !important; grid-template-columns: 1fr 1fr; row-gap: .9rem !important;}
+  .st-key-stats [data-testid="stMetric"] {border-left: 0; padding: 0 .3rem;}
+}
+.st-key-stats > div:first-child [data-testid="stMetric"] {border-left: 0;}
+.sth-sum {margin: 0 0 1rem;}
+.sth-sum div {display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #e4e8ed;}
+.sth-sum dt {color: #4a5562;}
+.sth-sum dd {margin: 0; font-weight: 600; text-align: right;}
 .sth-legend {display: flex; flex-wrap: wrap; gap: 1.1rem; font-size: .92rem; color: #4a5562; margin: .4rem 0 .2rem;}
 .sth-swatch {display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .35rem;
   vertical-align: -1px;}
 /* Garamond's default figures are oldstyle; counts and tables read better in lining, even width figures */
-[data-testid="stMetricValue"], [data-testid="stMarkdownContainer"] table, .sth-legend {
+[data-testid="stMetricValue"], [data-testid="stMarkdownContainer"] table, .sth-legend, .sth-sum dd, .st-key-page strong {
   font-variant-numeric: lining-nums tabular-nums;}
 /* WCAG AA: Streamlit fades captions to 60% (4.2:1); full strength is 7.6:1 */
 div[data-testid="stCaptionContainer"] {opacity: 1; color: #4a5562;}
@@ -81,11 +115,41 @@ def go(page):
     return lambda: st.session_state.update(page=page)
 
 
-def hero(page):
-    i = PAGES.index(page)
-    st.markdown(f'<div class="sth-hero"><div class="sth-step">Step {i + 1} of {len(PAGES)}</div>'
-                f'<div class="sth-title" role="heading" aria-level="1">{TITLES[page]}</div>'
-                f'<div class="sth-sub">{BLURBS[page]}</div></div>', unsafe_allow_html=True)
+def hero(page, actions=(5, 2)):
+    """The page's title row; returns the right hand column, where the page puts its own controls."""
+    with st.container(key="head"):
+        text, right = st.columns(actions, vertical_alignment="bottom")
+        text.markdown(f'<div class="sth-title" role="heading" aria-level="1">{page}</div>'
+                      f'<div class="sth-sub">{BLURBS[page]}</div>', unsafe_allow_html=True)
+    return right
+
+
+def stats(pairs):
+    """One strip of numbers: [(label, value, help or None)]."""
+    with st.container(key="stats", horizontal=True, border=True):
+        for label, value, tip in pairs:
+            st.metric(label, value, help=tip)
+
+
+def summary(pairs):
+    st.markdown('<dl class="sth-sum">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in pairs)
+                + "</dl>", unsafe_allow_html=True)
+
+
+def nav_label(page):
+    """Fixed labels: Streamlit keeps a radio's value as its label text, so the changing state goes in step_notes."""
+    return f":material/folder_open: {page}" if page == "Saved scenarios" else f"**{PAGES.index(page) + 1}** {page}"
+
+
+def step_notes():
+    """The state of each step, shown under its name in the rail; a check marks a step that is done."""
+    n = len(st.session_state.get("residents") or [])
+    saved = len(core.list_scenarios())
+    notes = [(n, f"{n} residents sampled" if n else "Not sampled yet"),
+             (True, md(st.session_state.get("policy", core.I81)["topic"])),
+             (st.session_state.get("current"), "Ran this session" if st.session_state.get("current") else "Not run yet"),
+             (saved, f"{saved} saved run{'' if saved == 1 else 's'}" if saved else "Nothing run yet")]
+    return [f":material/check: {text}" if done else text for done, text in notes] + [""]
 
 
 def expected_password():
@@ -102,10 +166,10 @@ def gate():
     _, mid, _ = st.columns([1, 1.5, 1])
     with mid:
         st.space("large")
-        st.markdown('<div class="sth-hero">'
-                    '<div class="sth-title" role="heading" aria-level="1">Silicon Town Hall</div>'
+        st.markdown('<div class="sth-gate" role="heading" aria-level="1">Silicon Town Hall</div>'
                     '<div class="sth-sub">Try a draft policy on simulated residents built from Census records, '
-                    'and see who it misses, before the public meeting.</div></div>', unsafe_allow_html=True)
+                    'and see who it misses, before the public meeting.</div>', unsafe_allow_html=True)
+        st.space("small")
         with st.container(border=True):
             expected = expected_password()
             if not expected:
@@ -204,19 +268,17 @@ def real_model(free):
 
 def community_page(free):
     hero("Community")
-    with st.container(border=True):
-        place_col, n_col, go_col = st.columns([3, 1.3, 1.4], vertical_alignment="bottom")
-        place = place_col.selectbox("Community", list(core.PRESETS))
-        n = n_col.number_input("Number of residents", min_value=1, max_value=300, value=20)
-        clicked = go_col.button("Sample residents", key="sample", type="primary", icon=":material/casino:",
-                                width="stretch")
-        with st.expander("Advanced"):
-            seed = st.number_input("Draw number", min_value=0, value=0,
-                                   help="The same number draws the same residents, so a run can be repeated.")
-        need = core.profile_estimate(int(n))
-        if real_model(free):
-            st.caption(f"Real model: writing {int(n)} profiles costs about ${need['dollars']:.2f} at list price and "
-                       f"stops at ${need['cap']:.2f}.")
+    place_col, n_col, seed_col, go_col = st.columns([3, 1.2, 1.2, 1.4], vertical_alignment="bottom")
+    place = place_col.selectbox("Community", list(core.PRESETS))
+    n = n_col.number_input("Residents", min_value=1, max_value=300, value=20)
+    seed = seed_col.number_input("Draw number", min_value=0, value=0,
+                                 help="The same number draws the same residents, so a run can be repeated.")
+    clicked = go_col.button("Sample residents", key="sample", type="primary", icon=":material/casino:",
+                            width="stretch")
+    need = core.profile_estimate(int(n))
+    if real_model(free):
+        st.caption(f"Real model: writing {int(n)} profiles costs about ${need['dollars']:.2f} at list price and "
+                   f"stops at ${need['cap']:.2f}.")
     if clicked:
         state, puma = core.PRESETS[place]
         llm = core.make_llm(free, need["max_calls"], need["cap"])
@@ -235,18 +297,15 @@ def community_page(free):
     rows = core.representation(residents, shares)
     missing = [r for r in rows if r["simulated"] == 0 and (r["expected"] or 0) >= 0.5]
     ages = [r["age"] for r in residents]
-    cols = st.columns(5)
-    cols[0].metric("Simulated residents", len(residents), border=True)
-    cols[1].metric("Neighborhoods", len({r["neighborhood"] for r in residents}), border=True)
-    cols[2].metric("Median age", f"{statistics.median(ages):g}", border=True)
-    cols[3].metric("Renters", f"{sum(r['tenure'] == 'Rented' for r in residents) / len(residents):.0%}", border=True)
-    cols[4].metric("Missing groups", len(missing) if shares else "not known", border=True,
-                   help="Census groups that imply at least half a resident at this size but got no simulated one.")
-    with st.expander("About these residents"):
-        st.caption(f"{c['community']}, {c['residents']} residents, draw number {c['seed']}. Census: "
-                   f"{c['census_source']}. Profiles: {residents[0]['profile_written_by']}")
-    where, who, people, table = st.tabs([":material/map: Map", ":material/bar_chart: Who they are",
-                                         ":material/badge: Residents", ":material/table: Table"])
+    stats([("Simulated residents", len(residents), None),
+           ("Neighborhoods", len({r["neighborhood"] for r in residents}), None),
+           ("Median age", f"{statistics.median(ages):g}", None),
+           ("Renters", f"{sum(r['tenure'] == 'Rented' for r in residents) / len(residents):.0%}", None),
+           ("Missing groups", len(missing) if shares else "not known",
+            "Census groups that imply at least half a resident at this size but got no simulated one.")])
+    st.caption(f"{c['community']}, {c['residents']} residents, draw number {c['seed']}. Census: "
+               f"{c['census_source']}. Profiles: {residents[0]['profile_written_by']}")
+    where, who, people, table = st.tabs(["Map", "Who they are", "Residents", "Table"])
     with where:
         map_block(residents, rows, "The same counts as a table: Who they are, compared on neighborhood, then Table view.")
     with who:
@@ -291,10 +350,7 @@ def policy_page():
         return st.info(f"**Using:** {md(policy['name'])}. Search needs its index (724 MB for the I-81 statement), "
                        "which stays on the team's computer, so it is off here. The saved real runs, their reports "
                        "and the outreach briefs work.", icon=":material/cloud_off:")
-    with st.container(border=True):
-        name, pages = st.columns([4, 1], vertical_alignment="center")
-        name.markdown(f":material/description: **Using:** {md(policy['name'])}")
-        pages.metric("Pages indexed", core.page_count(policy["db_dir"]))
+    st.markdown(f":material/description: **{md(policy['name'])}**, {core.page_count(policy['db_dir'])} pages indexed")
     if policy.get("pages_without_text"):
         st.warning(f"{policy['pages_without_text']} pages have no text layer and were not OCRed; residents can "
                    "find them only through page image search.")
@@ -338,8 +394,9 @@ def run_page(free, vision):
         st.info("Sample residents on the Community page first.", icon=":material/info:")
         st.button("Go to Community", on_click=go("Community"), icon=":material/groups:")
         return
-    with st.container(border=True):
-        st.markdown(f":material/description: **Policy:** {md(policy['name'])}")
+    setup, panel = st.columns([1.7, 1], gap="large")
+    with setup:
+        st.markdown(f":material/description: **{md(policy['name'])}**")
         group_by = st.radio("Meet by", list(core.GROUPINGS), format_func=core.GROUPINGS.get, horizontal=True,
                             key="group_by")
         groups = core.meeting_groups(residents, group_by)
@@ -352,30 +409,32 @@ def run_page(free, vision):
                               "policy; the indexed document is not edited.")
     attending = sum(len(groups[g]) for g in chosen)
     need = core.run_estimate(len(chosen), attending, int(rounds), vision)
-    cols = st.columns(4)
-    cols[0].metric("Residents attending", f"{attending} of {len(residents)}", border=True)
-    cols[1].metric("Meetings", len(chosen) * int(rounds), border=True)
-    cols[2].metric("Rounds", int(rounds), border=True)
-    cols[3].metric("Cost", f"about ${need['dollars']:.2f}" if real_model(free) else "none (demo mode)", border=True,
-                   help=f"List price estimate from the pilot runs; a real run stops at ${need['cap']:.2f}.")
-    if st.button("Run meetings", key="run", disabled=not chosen, type="primary", icon=":material/play_arrow:"):
-        llm = core.make_llm(free, need["max_calls"], need["cap"])
-        bar = st.progress(0.0, text="Starting")
+    with panel, st.container(border=True):
+        summary([("Residents attending", f"{attending} of {len(residents)}"),
+                 ("Meetings", len(chosen) * int(rounds)), ("Rounds", int(rounds)),
+                 ("Cost", f"about ${need['dollars']:.2f}" if real_model(free) else "none, demo mode")])
+        if real_model(free):
+            st.caption(f"List price estimate from the pilot runs; the run stops at ${need['cap']:.2f}.")
+        if st.button("Run meetings", key="run", disabled=not chosen, type="primary", icon=":material/play_arrow:",
+                     width="stretch"):
+            llm = core.make_llm(free, need["max_calls"], need["cap"])
+            bar = st.progress(0.0, text="Starting")
 
-        def progress(done, total, rnd, hood):
-            bar.progress(done / total, text=f"Round {rnd}: {hood} (meeting {done + 1} of {total})")
+            def progress(done, total, rnd, hood):
+                bar.progress(done / total, text=f"Round {rnd}: {hood} (meeting {done + 1} of {total})")
 
-        scenario = core.run_scenario(name, residents, policy, chosen, int(rounds), llm, vision=vision, change=change,
-                                     community=st.session_state.get("community"), on_progress=progress,
-                                     group_by=group_by)
-        bar.progress(1.0, text="Done")
-        st.session_state.current = scenario["id"]
-        if scenario["status"] != "complete":
-            st.error(f"The run {scenario['status']}. What finished was saved.")
-        st.success(f"Saved scenario {scenario['name']}. Open the Report page.")
-        st.button("Open the report", on_click=go("Report"), type="primary", icon=":material/insights:")
-        if scenario["usage"]["meetings"]["real_calls"]:
-            st.caption(f"Real model use: {scenario['usage']['meetings']}")
+            scenario = core.run_scenario(name, residents, policy, chosen, int(rounds), llm, vision=vision, change=change,
+                                         community=st.session_state.get("community"), on_progress=progress,
+                                         group_by=group_by)
+            bar.progress(1.0, text="Done")
+            st.session_state.current = scenario["id"]
+            if scenario["status"] != "complete":
+                st.error(f"The run {scenario['status']}. What finished was saved.")
+            st.success(f"Saved scenario {scenario['name']}.")
+            st.button("Open the report", on_click=go("Report"), type="primary", icon=":material/insights:",
+                      width="stretch")
+            if scenario["usage"]["meetings"]["real_calls"]:
+                st.caption(f"Real model use: {scenario['usage']['meetings']}")
 
 
 def latest_comments(scenario):
@@ -386,19 +445,17 @@ def latest_comments(scenario):
 def kpis(scenario, report):
     stances = Counter(c.get("stance") for c in latest_comments(scenario))
     topics = len(report["tables"][0]["rows"])
-    cols = st.columns(4)
-    cols[0].metric("Simulated residents", len(scenario["residents"]), border=True)
-    cols[1].metric("Simulated comments", report.get("comments", sum(stances.values())), border=True)
-    cols[2].metric("Topics raised", f"{topics} of {len(core.cb.load())}", border=True,
-                   help="NYSDOT Appendix A topics that at least one simulated comment raised.")
-    cols[3].metric("Support / oppose", f"{stances['support']} / {stances['oppose']}", border=True,
-                   help=f"Stance of each simulated comment after the meeting; also {stances['mixed']} mixed and "
-                        f"{stances['undecided']} undecided.")
+    stats([("Simulated residents", len(scenario["residents"]), None),
+           ("Simulated comments", report.get("comments", sum(stances.values())), None),
+           ("Topics raised", f"{topics} of {len(core.cb.load())}",
+            "NYSDOT Appendix A topics that at least one simulated comment raised."),
+           ("Support / oppose", f"{stances['support']} / {stances['oppose']}",
+            f"Stance of each simulated comment after the meeting; also {stances['mixed']} mixed and "
+            f"{stances['undecided']} undecided.")])
 
 
 def render_pilot_scores(scenario):
     """The recorded I-81 pilot scores, the only place where real comments exist to score against."""
-    st.header("Check against the real I-81 comments")
     scores = core.pilot_scores() if scenario["settings"]["policy_kind"] == "preset" else None
     if scores is None:
         return st.caption("Pilot scores exist only for the I-81 pilot, where the real comments are known.")
@@ -439,30 +496,25 @@ def render_pilot_scores(scenario):
 
 
 def render_reach(scenario, report):
-    st.header("Who to reach in person")
     reach = report.get("reach")
     if not report["reach_in_person"]:
         return st.success("Nobody flagged.", icon=":material/check_circle:")
     if reach is None:  # scenarios saved before the charts carry only the sentences
         return st.markdown("\n".join(f"- {md(item)}" for item in core.reach_lines(report)))
-    chart, where, sentences = st.tabs([":material/scatter_plot: Shortfall", ":material/map: Map",
-                                       ":material/list: Reasons"])
+    sentences, chart = st.columns([1, 1.5], gap="large")
+    with sentences:
+        st.markdown("\n".join(f"- {md(item)}" for item in core.reach_lines(report)))
     with chart:
         top = reach[:12]
         show(charts.representation([{"label": f"{DIMS.get(e['dimension'], e['dimension'])}: {e['group']}",
                                      "simulated": e["simulated_residents"], "expected": e["expected_residents"]}
                                     for e in top]))
-        st.caption(f"The {len(top)} biggest shortfalls of {len(reach)} flagged groups; the Reasons tab lists all.")
-    with where:
-        settings = scenario["settings"]
-        if "state" in settings:
-            shares, _ = core.population(settings["state"], settings["puma"])
-            map_block(scenario["residents"], core.representation(scenario["residents"], shares),
-                      "The Reasons tab lists every flagged neighborhood and group as text.")
-        else:
-            st.caption("This scenario has no community settings to map.")
-    with sentences:
-        st.markdown("\n".join(f"- {md(item)}" for item in core.reach_lines(report)))
+        st.caption(f"The {len(top)} biggest shortfalls of {len(reach)} flagged groups; the list beside it has all.")
+    settings = scenario["settings"]
+    if "state" in settings:
+        shares, _ = core.population(settings["state"], settings["puma"])
+        map_block(scenario["residents"], core.representation(scenario["residents"], shares),
+                  "The list above names every flagged neighborhood and group as text.")
 
 
 def render_group_gaps(scenario, report, real, dim):
@@ -504,7 +556,6 @@ def render_topics(scenario, report, real):
 
 
 def render_samples(report):
-    st.header("Sample comments (SIMULATED)")
     merged = {}  # the analyst samples per topic, so one comment can come back under several topics
     for c in report["sample_comments"]:
         merged.setdefault((c["resident_id"], c["text"]), {**c, "topics": []})["topics"].append(c.get("topic"))
@@ -530,27 +581,39 @@ def render_report(scenario):
         return st.error("This scenario has no report: "
                         f"{scenario.get('report_error', 'building it failed after the meetings were saved')}.")
     kpis(scenario, report)
-    st.download_button("Download outreach brief", core.outreach_brief(scenario), key="brief",
-                       file_name=f"outreach_brief_{scenario['id']}.md", mime="text/markdown", type="primary",
-                       icon=":material/download:", help="Who to reach, concerns by neighborhood and sample comments, "
-                                                         "labeled simulated, as a Markdown file.")
-    render_reach(scenario, report)
-    render_topics(scenario, report, core.real_topic_counts(scenario))
-    render_samples(report)
-    render_pilot_scores(scenario)
     with st.expander("About these numbers"):
         st.caption(report["label"])
+    reach, topics, comments, check = st.tabs(["Who to reach in person", "Topics", "Simulated comments",
+                                              "Check against real comments"])
+    with reach:
+        render_reach(scenario, report)
+    with topics:
+        render_topics(scenario, report, core.real_topic_counts(scenario))
+    with comments:
+        render_samples(report)
+    with check:
+        render_pilot_scores(scenario)
 
 
 def report_page():
-    hero("Report")
+    right = hero("Report", actions=(2, 3))
     saved = core.list_scenarios()
     if not saved:
         st.info("Run the meetings first.", icon=":material/info:")
         return
     ids = [s["id"] for s in saved]
     current = st.session_state.get("current")
-    render_report(pick_scenario("Scenario", saved, index=ids.index(current) if current in ids else 0))
+    with right:
+        pick, brief = st.columns([2.2, 1], vertical_alignment="bottom")
+        with pick:
+            scenario = pick_scenario("Scenario", saved, index=ids.index(current) if current in ids else 0)
+        if scenario["report"] is not None:
+            brief.download_button("Download brief", core.outreach_brief(scenario), key="brief", width="stretch",
+                                  file_name=f"outreach_brief_{scenario['id']}.md", mime="text/markdown",
+                                  type="primary", icon=":material/download:",
+                                  help="The outreach brief: who to reach, concerns by neighborhood and sample "
+                                       "comments, labeled simulated, as a Markdown file.")
+    render_report(scenario)
 
 
 def replay(s):
@@ -588,17 +651,19 @@ def replay(s):
 
 
 def saved_page():
-    hero("Saved scenarios")
+    right = hero("Saved scenarios", actions=(2, 3))
     if "flash" in st.session_state:
         st.success(st.session_state.pop("flash"))
     saved = core.list_scenarios()
     if not saved:
         st.info("No saved scenarios.", icon=":material/info:")
         return
-    s = pick_scenario("View a scenario", saved, key="view")
+    with right:
+        s = pick_scenario("Scenario", saved, key="view")
     sid = s["id"]
-    watch, remember, settings, remove = st.tabs([":material/forum: Meeting replay", ":material/psychology: Memories",
-                                                 ":material/tune: Settings", ":material/delete: Delete"])
+    names = ["Meeting replay", "Memories"] + (["Compare"] if len(saved) > 1 else []) + ["Settings", "Delete"]
+    tabs = dict(zip(names, st.tabs(names)))
+    watch, remember, settings, remove = (tabs[n] for n in ("Meeting replay", "Memories", "Settings", "Delete"))
     with watch:
         replay(s)
     with settings:
@@ -626,53 +691,51 @@ def saved_page():
             st.session_state.flash = f"Deleted scenario {s['name']}."
             st.rerun()
 
-    if len(saved) > 1:
-        st.header("Compare two scenarios")
-        for col, default in zip(st.columns(2), (0, 1)):
-            with col, st.container(border=True):
-                other = pick_scenario("Scenario", saved, index=default, key=f"compare{default}")
-                st.caption(f"Change: {other['settings']['proposed_change'] or 'none'}")
-                stances = Counter(c.get("stance") for c in latest_comments(other))
-                st.markdown(", ".join(f"**{stances[s]}** {s}" for s in ("support", "mixed", "oppose", "undecided")))
-                if other["report"] is None:
-                    st.error("This scenario has no report: building it failed after the meetings were saved.")
-                else:
-                    show(charts.topic_bars(other["report"]["tables"][0]["rows"], compact=True),
-                         "No simulated comment raised a codebook topic.")
+    if "Compare" in tabs:
+        with tabs["Compare"]:
+            compare(saved)
+
+
+def compare(saved):
+    for col, default in zip(st.columns(2), (0, 1)):
+        with col, st.container(border=True):
+            other = pick_scenario("Scenario", saved, index=default, key=f"compare{default}")
+            st.caption(f"Change: {other['settings']['proposed_change'] or 'none'}")
+            stances = Counter(c.get("stance") for c in latest_comments(other))
+            st.markdown(", ".join(f"**{stances[s]}** {s}" for s in ("support", "mixed", "oppose", "undecided")))
+            if other["report"] is None:
+                st.error("This scenario has no report: building it failed after the meetings were saved.")
+            else:
+                show(charts.topic_bars(other["report"]["tables"][0]["rows"], compact=True),
+                     "No simulated comment raised a codebook topic.")
 
 
 st.set_page_config(page_title="Silicon Town Hall", page_icon=":material/account_balance:", layout="wide")
 st.html(CSS)
 gate()
 core.seed_demo()  # online demo only (SILICON_DEMO=1): the committed real runs
-with st.sidebar:
-    st.markdown('<div class="sth-brand">Silicon Town Hall</div>'
-                '<div class="sth-tag">Simulated residents for planning teams</div>', unsafe_allow_html=True)
-    free = st.toggle("Demo mode (no API cost)", value=True, key="free",
-                     help="On: template text stands in for the model, so nothing costs money. Off: a real model "
-                          "writes, and each action shows its cost and stops at a dollar cap.")
-    vision = False
-    if not free:
-        if config.OPENAI_API_KEY:
-            st.warning(f"Real model {config.RESIDENT_MODEL}: every call costs money.")
-            vision = st.checkbox("Vision model reranks page images (10 more calls per search)")
-        else:
-            st.warning("No OPENAI_API_KEY is set, so demo mode stays on.")
-    page = st.radio("Page", PAGES, key="page", format_func=lambda p: f"{ICONS[p]} {p}")
-    status = st.container(border=True)  # filled after the page runs, so a click on this run shows up in it
-st.warning(BANNER, icon=":material/smart_toy:")
-if page == "Community":
-    community_page(free)
-elif page == "Policy":
-    policy_page()
-elif page == "Run meetings":
-    run_page(free, vision)
-elif page == "Report":
-    report_page()
-else:
-    saved_page()
-with status:
-    st.caption("This session")
-    st.markdown(f":material/groups: {len(st.session_state.get('residents') or [])} residents sampled  \n"
-                f":material/description: {md(st.session_state.get('policy', core.I81)['topic'])}  \n"
-                f":material/folder_open: {len(core.list_scenarios())} saved scenarios")
+# The page runs before the rail is drawn, so each step's note already counts what this run did. Widget values
+# come from session state, where Streamlit keeps them between runs.
+page = st.session_state.get("page", PAGES[0])
+free = st.session_state.get("free", True)
+vision = real_model(free) and st.session_state.get("vision", False)
+st.markdown(f'<div class="sth-sim" role="note">{BANNER}</div>', unsafe_allow_html=True)
+try:
+    {"Community": lambda: community_page(free), "Policy": policy_page, "Run meetings": lambda: run_page(free, vision),
+     "Report": report_page, "Saved scenarios": saved_page}[page]()
+finally:
+    with st.sidebar:
+        st.markdown('<div class="sth-brand">Silicon Town Hall</div>'
+                    '<div class="sth-tag">Simulated residents for planning teams</div>', unsafe_allow_html=True)
+        st.radio("Page", PAGES, key="page", format_func=nav_label, captions=step_notes(), label_visibility="collapsed",
+                 width="stretch")
+        st.divider()
+        free = st.toggle("Demo mode (no API cost)", value=True, key="free",
+                         help="On: template text stands in for the model, so nothing costs money. Off: a real model "
+                              "writes, and each action shows its cost and stops at a dollar cap.")
+        if not free:
+            if config.OPENAI_API_KEY:
+                st.warning(f"Real model {config.RESIDENT_MODEL}: every call costs money.")
+                st.checkbox("Vision model reranks page images (10 more calls per search)", key="vision")
+            else:
+                st.warning("No OPENAI_API_KEY is set, so demo mode stays on.")
